@@ -1,0 +1,287 @@
+<section class="oe_container">
+    <div class="oe_row oe_spaced">
+        <div class="oe_span12">
+            <h2 class="oe_slogan">Keep your Odoo log small. Automatically.</h2>
+            <h3 class="oe_slogan">A nightly scheduled action deletes the log entries older than 7 days (or 14, or your choice), and you watch it from inside Odoo.</h3>
+        </div>
+        <div class="oe_span12">
+            <p class="oe_mt32" style="text-align:center; font-size:18px; max-width:840px; margin:0 auto;">
+                Odoo writes every request and message to one log file and never shrinks it. After a few months that file is
+                several gigabytes: slow to open, hard to search, and a slow leak of disk space. This module trims it for you,
+                every night, without log-rotation tools and without touching the server.
+            </p>
+            <p style="text-align:center; margin-top:18px;">
+                <b>Odoo 12, 15, 16, 17, 19 and 20</b> &nbsp;&middot;&nbsp; <b>Community and Enterprise</b> &nbsp;&middot;&nbsp;
+                <b>Free</b> &nbsp;&middot;&nbsp; <b>No Python library to install</b> &nbsp;&middot;&nbsp; <b>No restart needed</b>
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container oe_dark">
+    <div class="oe_row">
+        <h2 class="oe_slogan">Purpose</h2>
+        <h3 class="oe_slogan">Stop the log file from growing forever</h3>
+        <div class="oe_span6">
+            <p class="oe_mt32">
+                The Odoo log is useful for the last days and nearly useless after a month. Yet on a busy server it keeps every
+                line since the day it was created. Real servers end up with a <b>2.5 GB</b> file after seven weeks.
+            </p>
+            <p>
+                Linux has <code>logrotate</code> for this, but many Odoo owners do not have shell access, do not know the
+                setup, or run several Odoo versions on one host. This module does the housekeeping from Odoo itself.
+            </p>
+        </div>
+        <div class="oe_span6">
+            <ul class="oe_mt32">
+                <li><b>Smaller files:</b> only the last N days stay on disk.</li>
+                <li><b>Faster support:</b> the file you open is the file that matters.</li>
+                <li><b>Safer disks:</b> no surprise &ldquo;disk full&rdquo; from a forgotten log.</li>
+                <li><b>No server work:</b> install the module, that is all.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container">
+    <div class="oe_row">
+        <h2 class="oe_slogan">Advantages</h2>
+        <h3 class="oe_slogan">Why administrators install it</h3>
+        <div class="oe_span4">
+            <h3 class="oe_mt32">Set and forget</h3>
+            <p>The scheduled action is created when you install the module and runs every night at 01:00, when nobody is working.</p>
+        </div>
+        <div class="oe_span4">
+            <h3 class="oe_mt32">You choose the days</h3>
+            <p>7 by default. Type 14, 30 or any number from 1 up in Settings &gt; Log Cleanup. The next run uses it.</p>
+        </div>
+        <div class="oe_span4">
+            <h3 class="oe_mt32">Monitor it in Odoo</h3>
+            <p>See whether the schedule is on or off, when it runs next, the last result and the full history of runs.</p>
+        </div>
+    </div>
+    <div class="oe_row">
+        <div class="oe_span4">
+            <h3 class="oe_mt32">Safe by design</h3>
+            <p>It only acts on the file named by <code>logfile</code> in your Odoo configuration, and it refuses to empty the file or to run when anything looks wrong.</p>
+        </div>
+        <div class="oe_span4">
+            <h3 class="oe_mt32">No restart, no downtime</h3>
+            <p>Odoo keeps running and keeps writing to the cleaned file. Users notice nothing.</p>
+        </div>
+        <div class="oe_span4">
+            <h3 class="oe_mt32">Run it now</h3>
+            <p>A <b>Run now</b> button cleans immediately, for the day you find a very large file.</p>
+        </div>
+    </div>
+    <div class="oe_row">
+        <div class="oe_span4">
+            <h3 class="oe_mt32">One module, six versions</h3>
+            <p>The same module works on Odoo 12, 15, 16, 17, 19 and 20, so a mixed server park is handled the same way.</p>
+        </div>
+        <div class="oe_span4">
+            <h3 class="oe_mt32">Nothing to install</h3>
+            <p>It depends only on <code>base</code>. No Python package, no system tool, no Enterprise module.</p>
+        </div>
+        <div class="oe_span4">
+            <h3 class="oe_mt32">Clean uninstall</h3>
+            <p>Uninstalling removes the scheduled action, the menus and the data. The log file is simply left as it is.</p>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container oe_dark">
+    <div class="oe_row">
+        <h2 class="oe_slogan">How it works</h2>
+        <h3 class="oe_slogan">Install, check the days, done</h3>
+        <div class="oe_span6">
+            <ol class="oe_mt32" style="font-size:16px;">
+                <li><b>Install the module.</b> A scheduled action named <i>Odoo Log Cleanup: trim the log file</i> is created and switched on.</li>
+                <li><b>Open Settings &gt; Log Cleanup &gt; Settings.</b> You see the days to keep, the schedule, the log file Odoo writes to and its current size.</li>
+                <li><b>Every night at 01:00</b> (the timezone of the Administrator user) it deletes the entries dated before <i>today minus the days</i>. A multi-line entry, such as a traceback, goes or stays as one piece.</li>
+                <li><b>The result is recorded.</b> The page shows the last result, and every run is added to the history.</li>
+            </ol>
+            <p>
+                Press <b>Run now</b> to clean immediately. The demo log shown here went from 91.2 MB to 34.8 MB in about one second.
+            </p>
+        </div>
+        <div class="oe_span6">
+            <img class="oe_picture oe_screenshot" src="screenshots/01_settings_before.png" alt="Settings page: days to keep, schedule, log file and size">
+            <p style="text-align:center;"><b>Before:</b> the log file and its size, the schedule and the days to keep.</p>
+        </div>
+    </div>
+    <div class="oe_row">
+        <div class="oe_span6">
+            <img class="oe_picture oe_screenshot oe_mt32" src="screenshots/02_settings_after_run.png" alt="After the cleanup: smaller file and the result recorded">
+            <p style="text-align:center;"><b>After:</b> a smaller file, the last result and the run history.</p>
+        </div>
+        <div class="oe_span6">
+            <h3 class="oe_mt32">What is kept</h3>
+            <p>
+                With 7 days set on the 30th, everything from the 23rd at 00:00 onward is kept: seven full days plus today.
+                Older entries are removed, together with their stack traces. The file keeps the same name, owner and permissions.
+            </p>
+            <p>
+                Odoo does not need to be told. Every process re-opens the log file as soon as it is replaced, and the few lines
+                that arrive during the swap are carried over.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container">
+    <div class="oe_row">
+        <h2 class="oe_slogan">Monitor it from inside Odoo</h2>
+        <h3 class="oe_slogan">Know if it ran, not just hope that it did</h3>
+        <div class="oe_span6">
+            <img class="oe_picture oe_screenshot oe_mt32" src="screenshots/03_run_history.png" alt="Run history list">
+            <p style="text-align:center;"><b>Run history:</b> one line per run, with size before and after.</p>
+        </div>
+        <div class="oe_span6">
+            <img class="oe_picture oe_screenshot oe_mt32" src="screenshots/04_run_detail.png" alt="Detail of one run">
+            <p style="text-align:center;"><b>One run:</b> date, trigger, result, days, sizes, duration and message.</p>
+        </div>
+    </div>
+    <div class="oe_row">
+        <div class="oe_span6">
+            <img class="oe_picture oe_screenshot oe_mt32" src="screenshots/05_scheduled_action.png" alt="The scheduled action">
+            <p style="text-align:center;"><b>The scheduled action</b> in Settings &gt; Technical &gt; Scheduled Actions.</p>
+        </div>
+        <div class="oe_span6">
+            <h3 class="oe_mt32">Switch it on or off, move the time</h3>
+            <p>
+                On the Settings page, tick or untick <b>Scheduled action active</b>, and change the <b>Next run</b> to move the
+                time of day. The history keeps the last 200 runs and removes older rows by itself.
+            </p>
+            <p>
+                A run can end as <b>OK</b>, <b>Skipped</b> (nothing was done, and the message says why) or <b>Error</b>
+                (something prevented the cleanup). Skipped and Error never damage the log.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container oe_dark">
+    <div class="oe_row">
+        <h2 class="oe_slogan">Safety</h2>
+        <h3 class="oe_slogan">What the module does when things are not as expected</h3>
+        <div class="oe_span12">
+            <table class="table table-bordered oe_mt32" style="width:100%;">
+                <thead>
+                    <tr><th>Situation</th><th>Result</th><th>What happens</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Odoo configuration has no <code>logfile</code> (it logs to the screen or syslog)</td><td>Skipped</td><td>Nothing is touched. The page shows the log file as &ldquo;NOT CONFIGURED&rdquo;.</td></tr>
+                    <tr><td>Odoo 12 runs with its built-in <code>logrotate</code></td><td>Skipped</td><td>That handler cannot follow a replaced file, so the module leaves it alone. Use one or the other.</td></tr>
+                    <tr><td>The log file is not found, or has no Odoo-style timestamps</td><td>Skipped</td><td>The file is left untouched.</td></tr>
+                    <tr><td>Every entry in the file is older than the limit</td><td>Skipped</td><td>The module refuses to empty the log.</td></tr>
+                    <tr><td>Nothing is older than the limit</td><td>OK</td><td>No change; the message says so.</td></tr>
+                    <tr><td>Another cleanup is already running on the same file</td><td>Skipped</td><td>Two databases of one Odoo cannot trim the same file at once.</td></tr>
+                    <tr><td>The Odoo user cannot write to the file or its folder</td><td>Error</td><td>Nothing is changed. The message names the file.</td></tr>
+                    <tr><td>Not enough free disk space to write the kept part</td><td>Error</td><td>Nothing is changed. The message shows the space needed and free.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container">
+    <div class="oe_row">
+        <h2 class="oe_slogan">Settings</h2>
+        <h3 class="oe_slogan">Everything you can configure</h3>
+        <div class="oe_span12">
+            <table class="table table-bordered oe_mt32" style="width:100%;">
+                <thead>
+                    <tr><th>Setting</th><th>Where</th><th>Default</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><b>Days to keep</b> (1 or more; use 7 or 14)</td><td>Settings &gt; Log Cleanup &gt; Settings</td><td>7</td></tr>
+                    <tr><td><b>Scheduled action active</b></td><td>Same page</td><td>On</td></tr>
+                    <tr><td><b>Next run</b> (sets the time of day)</td><td>Same page, or Settings &gt; Technical &gt; Scheduled Actions</td><td>01:00 of the Administrator&rsquo;s timezone</td></tr>
+                    <tr><td><b>Run now</b></td><td>Button on the Settings page</td><td>-</td></tr>
+                    <tr><td>Log file to clean</td><td>The <code>logfile</code> option of the Odoo configuration (read-only here)</td><td>Your Odoo configuration</td></tr>
+                </tbody>
+            </table>
+            <p class="oe_mt16">
+                The menu and the models are available to the <b>Settings / Administration</b> group only.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container oe_dark">
+    <div class="oe_row">
+        <h2 class="oe_slogan">Installation</h2>
+        <h3 class="oe_slogan">Two minutes</h3>
+        <div class="oe_span12">
+            <ol class="oe_mt32" style="font-size:16px;">
+                <li>Put the folder <code>odoo_log_cleanup</code> in one of the <code>addons_path</code> folders of your Odoo, and make sure it is the branch that matches your Odoo version (<code>12.0</code>, <code>15.0</code>, <code>16.0</code>, <code>17.0</code>, <code>19.0</code> or <code>20.0</code>).</li>
+                <li>Check that your Odoo configuration has a <code>logfile = /path/to/odoo.log</code> line, and that the user that runs Odoo can write to that file and to its folder.</li>
+                <li>Restart Odoo, open <b>Apps</b>, click <b>Update Apps List</b>, search for <i>Odoo Log Cleanup</i> and install it.</li>
+                <li>Open <b>Settings &gt; Log Cleanup &gt; Settings</b>, check the days and press <b>Run now</b> once if you like.</li>
+            </ol>
+            <p>
+                If one Odoo serves several databases, one installation is enough. Install it in each database only if you want
+                the monitoring page in each of them. They share one log file and never clean it at the same time.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container">
+    <div class="oe_row">
+        <h2 class="oe_slogan">Good to know</h2>
+        <h3 class="oe_slogan">Requirements and boundaries</h3>
+        <div class="oe_span6">
+            <ul class="oe_mt32">
+                <li><b>Needs:</b> Odoo 12, 15, 16, 17, 19 or 20, Community or Enterprise, on Linux.</li>
+                <li><b>Needs:</b> a <code>logfile</code> in the Odoo configuration.</li>
+                <li><b>Needs:</b> write access of the Odoo user to the log file and its folder, and free disk of about the size of the part you keep.</li>
+                <li><b>Time:</b> the schedule time is set from the Administrator user&rsquo;s timezone when the module is installed.</li>
+            </ul>
+        </div>
+        <div class="oe_span6">
+            <ul class="oe_mt32">
+                <li><b>Deleted for good:</b> removed entries are not archived. Choose days that cover your support needs.</li>
+                <li><b>One file only:</b> it never touches nginx, PostgreSQL or system logs.</li>
+                <li><b>Journal / syslog:</b> if Odoo logs to systemd&rsquo;s journal, there is no file to clean, and the action reports Skipped.</li>
+                <li><b>Edge case:</b> a line written in the same instant that the file is swapped is carried over; in the rare case a process has not yet re-opened the file, that single line can be lost.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container oe_dark">
+    <div class="oe_row">
+        <h2 class="oe_slogan">Frequently asked questions</h2>
+        <div class="oe_span12">
+            <h4 class="oe_mt32">Does it stop Odoo or log out users?</h4>
+            <p>No. Odoo is not restarted and nobody is disconnected. The cleanup runs in the normal scheduled-action process.</p>
+            <h4>Can I keep 14 or 30 days instead?</h4>
+            <p>Yes. Change <b>Days to keep</b> on the Settings page. Any whole number from 1 up works, and the next run uses it.</p>
+            <h4>Can I get the deleted entries back?</h4>
+            <p>No. The entries are deleted, not moved. If you need an archive, copy the log file before the first run, or keep more days.</p>
+            <h4>What does it do on a very large file?</h4>
+            <p>It finds the cut point by a quick search instead of reading the whole file, then writes only the part that stays. A 300 MB log takes about a second.</p>
+            <h4>I have a test and a production Odoo on one server. Do I install it twice?</h4>
+            <p>Each Odoo has its own log file, so install it in each Odoo you want to clean.</p>
+            <h4>Why was my run &ldquo;Skipped&rdquo;?</h4>
+            <p>Open the run: the message says why. The most common reason is that the Odoo configuration has no <code>logfile</code>.</p>
+            <h4>Is it really free?</h4>
+            <p>Yes. The module is released under LGPL-3 and costs nothing.</p>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container">
+    <div class="oe_row">
+        <div class="oe_span12">
+            <h2 class="oe_slogan">Contact and support</h2>
+            <h3 class="oe_slogan">A log that never grows out of control</h3>
+            <p class="oe_mt32" style="text-align:center; font-size:16px;">
+                Website: <a href="https://www.aplikasierp.online">www.aplikasierp.online</a><br/>
+                Source and issues: <a href="https://github.com/ahmadheriyanto/odoo_log_cleanup">github.com/ahmadheriyanto/odoo_log_cleanup</a>
+            </p>
+        </div>
+    </div>
+</section>
