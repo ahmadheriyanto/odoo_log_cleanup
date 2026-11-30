@@ -87,6 +87,8 @@ def _ensure_cron(env, cfg):
     cron = _lookup(env, 'cron_log_cleanup')
     if cron:
         return cron
+    from .models.log_cleanup import configured_logfile
+    has_logfile = bool(configured_logfile())
     Cron = env['ir.cron'].sudo()
     model = env['ir.model'].sudo().search([('model', '=', 'log.cleanup.config')], limit=1)
     vals = {
@@ -98,7 +100,8 @@ def _ensure_cron(env, cfg):
         'interval_number': 1,
         'interval_type': 'days',
         'nextcall': _next_run_utc(env),
-        'active': True,
+        # no logfile in the Odoo config = the system does not want a log file: start switched off
+        'active': has_logfile,
     }
     fields_ = Cron._fields
     if 'numbercall' in fields_:
@@ -107,7 +110,7 @@ def _ensure_cron(env, cfg):
         vals['doall'] = False
     cron = Cron.create(vals)
     _register(env, 'cron_log_cleanup', cron)
-    cfg.sudo().write({'cron_id': cron.id})
+    cfg.sudo().write({'cron_id': cron.id, 'cron_off_no_logfile': not has_logfile})
     return cron
 
 
