@@ -114,7 +114,8 @@ class TestLogCleanupModel(TransactionCase):
         cfg = self.env['log.cleanup.config']._get_config()
         self.assertEqual(cfg.days, 7)
         self.assertTrue(cfg.cron_id, 'scheduled action must exist')
-        self.assertTrue(cfg.cron_active)
+        # on when the Odoo config has a logfile, off when it has none
+        self.assertEqual(cfg.cron_active, bool(log_cleanup.configured_logfile()))
         self.assertEqual(cfg.cron_id.interval_type, 'days')
 
     def test_11_no_logfile_means_skipped(self):
@@ -147,3 +148,78 @@ class TestLogCleanupModel(TransactionCase):
         cfg = self.env['log.cleanup.config']._get_config()
         with self.assertRaises(ValidationError):
             cfg.days = 0
+
+    def test_14_override_cleans_the_chosen_log_not_the_process_log(self):
+        """When another Odoo instance picks up this database's cron, the override
+        makes sure the database's own log is the one that is cleaned."""
+        tmp = tempfile.mkdtemp()
+        own = os.path.join(tmp, 'own_instance.log')
+        process = os.path.join(tmp, 'process_instance.log')
+        today = datetime.date.today()
+        _make_log(own, today, 20)
+        _make_log(process, today, 20)
+        process_before = os.path.getsize(process)
+        cfg = self.env['log.cleanup.config']._get_config()
+        cfg.logfile_override = own
+        with patch.object(log_cleanup, 'configured_logfile', return_value=process), \
+                patch.object(log_cleanup, 'uses_rotating_handler', return_value=False):
+            res = cfg._run_cleanup(trigger='cron')
+        self.assertEqual(res['status'], 'ok', res['message'])
+        self.assertEqual(cfg.run_ids[0].logfile, own)
+        self.assertEqual(os.path.getsize(process), process_before, 'the process log must stay untouched')
+        with open(own) as fh:
+            self.assertTrue(fh.readline().startswith(
+                (today - datetime.timedelta(days=7)).strftime('%Y-%m-%d')))
+        for name in os.listdir(tmp):
+            os.remove(os.path.join(tmp, name))
+        os.rmdir(tmp)
+
+    def test_17_no_logfile_switches_the_scheduled_action_off_and_back_on(self):
+        cfg = self.env['log.cleanup.config']._get_config()
+        with patch.object(log_cleanup, 'configured_logfile', return_value='/tmp/x.log'):
+            cfg._sync_cron_with_logfile()
+            cfg.cron_id.active = True
+            cfg.cron_off_no_logfile = False
+        # no logfile -> off, remembered
+        with patch.object(log_cleanup, 'configured_logfile', return_value=''):
+            cfg._sync_cron_with_logfile()
+        self.assertFalse(cfg.cron_id.active)
+        self.assertTrue(cfg.cron_off_no_logfile)
+        # logfile appears again -> back on
+        with patch.object(log_cleanup, 'configured_logfile', return_value='/tmp/x.log'):
+            cfg._sync_cron_with_logfile()
+        self.assertTrue(cfg.cron_id.active)
+        self.assertFalse(cfg.cron_off_no_logfile)
+
+    def test_18_action_switched_off_by_an_admin_stays_off(self):
+        cfg = self.env['log.cleanup.config']._get_config()
+        cfg.cron_id.active = False
+        cfg.cron_off_no_logfile = False
+        with patch.object(log_cleanup, 'configured_logfile', return_value='/tmp/x.log'):
+            cfg._sync_cron_with_logfile()
+        self.assertFalse(cfg.cron_id.active, 'must not override a manual switch-off')
+
+    def test_19_run_now_without_logfile_leaves_the_action_off(self):
+        cfg = self.env['log.cleanup.config']._get_config()
+        cfg.cron_id.active = True
+        with patch.object(log_cleanup, 'configured_logfile', return_value=''):
+            cfg.action_run_now()
+        self.assertFalse(cfg.cron_id.active)
+        self.assertEqual(cfg.last_state, 'skipped')
+
+    def test_15_override_does_not_run_without_odoo_logfile(self):
+        """The rule stays: if the Odoo config has no logfile, nothing runs."""
+        cfg = self.env['log.cleanup.config']._get_config()
+        cfg.logfile_override = '/tmp/some_instance.log'
+        with patch.object(log_cleanup, 'configured_logfile', return_value=''):
+            res = cfg._run_cleanup(trigger='cron')
+        self.assertEqual(res['status'], 'skipped')
+
+    def test_16_override_must_be_an_absolute_log_path(self):
+        from odoo.exceptions import ValidationError
+        cfg = self.env['log.cleanup.config']._get_config()
+        for bad in ('relative/odoo.log', '/etc/passwd', '/var/log/odoo/odoo'):
+            with self.assertRaises(ValidationError):
+                cfg.logfile_override = bad
+        cfg.logfile_override = '/var/log/odoo/odoo.log'
+        cfg.logfile_override = False
