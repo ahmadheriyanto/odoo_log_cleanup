@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Only constructs that are identical in Odoo 12 ... 20 live here. The list
+         view, access rights and the scheduled action are created by hooks.py. -->
+
+    <record id="view_log_cleanup_config_form" model="ir.ui.view">
+        <field name="name">log.cleanup.config.form</field>
+        <field name="model">log.cleanup.config</field>
+        <field name="arch" type="xml">
+            <form string="Odoo Log Cleanup" create="false" delete="false">
+                <header>
+                    <button name="action_run_now" type="object" string="Run now" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <group string="Settings">
+                        <field name="days"/>
+                        <field name="cron_active"/>
+                        <field name="cron_nextcall"/>
+                    </group>
+                    <group string="Status">
+                        <field name="logfile"/>
+                        <field name="logfile_size"/>
+                        <field name="last_run"/>
+                        <field name="last_state"/>
+                        <field name="last_message"/>
+                    </group>
+                    <group string="Run history">
+                        <field name="run_ids" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_log_cleanup_run_form" model="ir.ui.view">
+        <field name="name">log.cleanup.run.form</field>
+        <field name="model">log.cleanup.run</field>
+        <field name="arch" type="xml">
+            <form string="Log cleanup run" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="run_date"/>
+                        <field name="trigger"/>
+                        <field name="state"/>
+                        <field name="days"/>
+                        <field name="logfile"/>
+                        <field name="size_before"/>
+                        <field name="size_after"/>
+                        <field name="duration"/>
+                        <field name="message"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <data noupdate="1">
+        <record id="config_default" model="log.cleanup.config">
+            <field name="name">Odoo Log Cleanup</field>
+            <field name="days">7</field>
+        </record>
+    </data>
+
+    <record id="action_log_cleanup_config" model="ir.actions.act_window">
+        <field name="name">Log Cleanup</field>
+        <field name="res_model">log.cleanup.config</field>
+        <field name="view_mode">form</field>
+        <field name="res_id" eval="ref('odoo_log_cleanup.config_default')"/>
+    </record>
+
+    <!-- view_mode intentionally omitted: the default is tree,form up to 17 and list,form from 18 -->
+    <record id="action_log_cleanup_run" model="ir.actions.act_window">
+        <field name="name">Log Cleanup Runs</field>
+        <field name="res_model">log.cleanup.run</field>
+    </record>
+
+    <menuitem id="menu_log_cleanup_root" name="Log Cleanup" parent="base.menu_administration"
+              sequence="950" groups="base.group_system"/>
+    <menuitem id="menu_log_cleanup_settings" name="Settings" parent="menu_log_cleanup_root"
+              sequence="1" action="action_log_cleanup_config" groups="base.group_system"/>
+    <menuitem id="menu_log_cleanup_runs" name="Run history" parent="menu_log_cleanup_root"
+              sequence="2" action="action_log_cleanup_run" groups="base.group_system"/>
+</odoo>
