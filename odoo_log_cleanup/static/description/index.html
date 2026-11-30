@@ -171,7 +171,7 @@
                     <tr><th>Situation</th><th>Result</th><th>What happens</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>Odoo configuration has no <code>logfile</code> (it logs to the screen or syslog)</td><td>Skipped</td><td>Nothing is touched. The page shows the log file as &ldquo;NOT CONFIGURED&rdquo;.</td></tr>
+                    <tr><td>Odoo configuration has no <code>logfile</code> (it logs to the screen or syslog)</td><td>Switched off</td><td>Nothing is touched, and the scheduled action is switched off by itself (when Odoo loads and on <b>Run now</b>). It is switched on again automatically when a <code>logfile</code> appears, unless you switched it off yourself.</td></tr>
                     <tr><td>Odoo 12 runs with its built-in <code>logrotate</code></td><td>Skipped</td><td>That handler cannot follow a replaced file, so the module leaves it alone. Use one or the other.</td></tr>
                     <tr><td>The log file is not found, or has no Odoo-style timestamps</td><td>Skipped</td><td>The file is left untouched.</td></tr>
                     <tr><td>Every entry in the file is older than the limit</td><td>Skipped</td><td>The module refuses to empty the log.</td></tr>
@@ -199,7 +199,8 @@
                     <tr><td><b>Scheduled action active</b></td><td>Same page</td><td>On</td></tr>
                     <tr><td><b>Next run</b> (sets the time of day)</td><td>Same page, or Settings &gt; Technical &gt; Scheduled Actions</td><td>01:00 of the Administrator&rsquo;s timezone</td></tr>
                     <tr><td><b>Run now</b></td><td>Button on the Settings page</td><td>-</td></tr>
-                    <tr><td>Log file to clean</td><td>The <code>logfile</code> option of the Odoo configuration (read-only here)</td><td>Your Odoo configuration</td></tr>
+                    <tr><td><b>Log file to clean (optional)</b></td><td>Settings &gt; Log Cleanup &gt; Settings. Full path ending in <code>.log</code>. Needed only when several Odoo instances share one database server (see the FAQ).</td><td>Empty: the <code>logfile</code> of the Odoo process that runs the action</td></tr>
+                    <tr><td>Log file in use</td><td>Shown on the Settings page (read-only)</td><td>Your Odoo configuration, or the optional file above</td></tr>
                 </tbody>
             </table>
             <p class="oe_mt16">
@@ -244,7 +245,7 @@
             <ul class="oe_mt32">
                 <li><b>Deleted for good:</b> removed entries are not archived. Choose days that cover your support needs.</li>
                 <li><b>One file only:</b> it never touches nginx, PostgreSQL or system logs.</li>
-                <li><b>Journal / syslog:</b> if Odoo logs to systemd&rsquo;s journal, there is no file to clean, and the action reports Skipped.</li>
+                <li><b>Journal / syslog:</b> if Odoo logs to systemd&rsquo;s journal, there is no file to clean, and the scheduled action is switched off.</li>
                 <li><b>Edge case:</b> a line written in the same instant that the file is swapped is carried over; in the rare case a process has not yet re-opened the file, that single line can be lost.</li>
             </ul>
         </div>
@@ -265,8 +266,16 @@
             <p>It finds the cut point by a quick search instead of reading the whole file, then writes only the part that stays. A 300 MB log takes about a second.</p>
             <h4>I have a test and a production Odoo on one server. Do I install it twice?</h4>
             <p>Each Odoo has its own log file, so install it in each Odoo you want to clean.</p>
+            <h4>Two Odoo instances use the same database server. Why was the wrong log cleaned?</h4>
+            <p>
+                An Odoo started without a fixed database name looks at every database of the server and also runs their
+                scheduled actions. The action of a test database can therefore be run by the production Odoo, and it then
+                cleans the production log. Fill <b>Log file to clean (optional)</b> in the Settings page of that database with
+                the path of its own log, for example <code>/var/log/odoo/odoo_test.log</code>. Whichever instance runs the
+                action, that file is the one that is cleaned.
+            </p>
             <h4>Why was my run &ldquo;Skipped&rdquo;?</h4>
-            <p>Open the run: the message says why. The most common reason is that the Odoo configuration has no <code>logfile</code>.</p>
+            <p>Open the run: the message says why (for example, the log file was not found, or Odoo 12 uses its built-in <code>logrotate</code>). Without a <code>logfile</code> in the Odoo configuration the scheduled action is simply switched off, because the system does not keep a log file.</p>
             <h4>Is it really free?</h4>
             <p>Yes. The module is released under LGPL-3 and costs nothing.</p>
         </div>

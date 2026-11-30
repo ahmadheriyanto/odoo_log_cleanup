@@ -66,16 +66,26 @@ class LogCleanupConfig(models.Model):
         string='Days to keep', default=7, required=True,
         help='Log entries dated before (today - this many days) are deleted. '
              'Use 7 or 14, or any number >= 1.')
+    logfile_override = fields.Char(
+        string='Log file to clean (optional)',
+        help='Leave empty to clean the log file of the Odoo process that runs the scheduled action. '
+             'Fill it with the full path of this database\'s own log when several Odoo instances share '
+             'the same database server: a scheduled action can then be picked up by another instance, '
+             'and this makes sure the right log is always cleaned. It must be an absolute path ending in .log.')
     cron_id = fields.Many2one('ir.cron', string='Scheduled action', readonly=True, ondelete='set null')
     cron_active = fields.Boolean(related='cron_id.active', readonly=False, string='Scheduled action active')
     cron_nextcall = fields.Datetime(related='cron_id.nextcall', readonly=False, string='Next run')
-    logfile = fields.Char(string='Log file (Odoo config)', compute='_compute_logfile')
+    logfile = fields.Char(string='Log file in use', compute='_compute_logfile')
     logfile_size = fields.Char(string='Current size', compute='_compute_logfile')
     last_run = fields.Datetime(string='Last run', readonly=True)
     last_state = fields.Selection([('ok', 'OK'), ('skipped', 'Skipped'), ('error', 'Error')],
                                   string='Last result', readonly=True)
     last_message = fields.Text(string='Last message', readonly=True)
     run_ids = fields.One2many('log.cleanup.run', 'config_id', string='Run history', readonly=True)
+    cron_off_no_logfile = fields.Boolean(
+        string='Switched off: no logfile', readonly=True,
+        help='Set when this module switched the scheduled action off because the Odoo config has no logfile. '
+             'The action is switched on again automatically when a logfile appears in the config.')
 
     @api.constrains('days')
     def _check_days(self):
@@ -83,9 +93,26 @@ class LogCleanupConfig(models.Model):
             if rec.days < 1:
                 raise ValidationError('Days to keep must be at least 1.')
 
-    def _compute_logfile(self):
-        path = configured_logfile()
+    @api.constrains('logfile_override')
+    def _check_logfile_override(self):
         for rec in self:
+            path = (rec.logfile_override or '').strip()
+            if path and (not os.path.isabs(path) or not path.endswith('.log')):
+                raise ValidationError('The log file must be an absolute path that ends in ".log".')
+
+    def _effective_logfile(self):
+        """File this record cleans: the override if set, else the log of the running
+        Odoo process. Empty when the Odoo config has no ``logfile`` at all (then the
+        scheduled action must not run)."""
+        self.ensure_one()
+        base = configured_logfile()
+        if not base:
+            return ''
+        return (self.logfile_override or '').strip() or base
+
+    def _compute_logfile(self):
+        for rec in self:
+            path = rec._effective_logfile()
             if not path:
                 rec.logfile = 'NOT CONFIGURED - the scheduled action will be skipped'
                 rec.logfile_size = ''
@@ -97,6 +124,35 @@ class LogCleanupConfig(models.Model):
                     rec.logfile_size = 'file not found'
 
     # ------------------------------------------------------------------
+    def _sync_cron_with_logfile(self):
+        """No ``logfile`` in the Odoo config means the system does not want a log file, so
+        the scheduled action is switched off. It is switched on again only when this method
+        switched it off earlier (an action that an administrator switched off stays off).
+
+        Runs when the registry loads and on "Run now". It is never called from the
+        scheduled action itself: the running cron row is locked by the cron runner."""
+        has_logfile = bool(configured_logfile())
+        for cfg in self.sudo().search([]):
+            cron = cfg.cron_id
+            if not cron:
+                continue
+            if not has_logfile and cron.active:
+                cron.write({'active': False})
+                cfg.write({'cron_off_no_logfile': True})
+                _logger.info('Log cleanup: no logfile in the Odoo config, scheduled action switched off')
+            elif has_logfile and not cron.active and cfg.cron_off_no_logfile:
+                cron.write({'active': True})
+                cfg.write({'cron_off_no_logfile': False})
+                _logger.info('Log cleanup: a logfile is configured again, scheduled action switched on')
+
+    def _register_hook(self):
+        super(LogCleanupConfig, self)._register_hook()
+        try:
+            with self.env.cr.savepoint():
+                self._sync_cron_with_logfile()
+        except Exception:  # never block the registry from loading
+            _logger.exception('Log cleanup: could not check the logfile setting')
+
     @api.model
     def _get_config(self):
         cfg = self.search([], limit=1)
@@ -111,17 +167,19 @@ class LogCleanupConfig(models.Model):
 
     def action_run_now(self):
         self.ensure_one()
+        self._sync_cron_with_logfile()
         self._run_cleanup(trigger='manual')
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
     def _run_cleanup(self, trigger='manual'):
         self.ensure_one()
         started = time.time()
-        path = configured_logfile()
+        path = self._effective_logfile()
         if not path:
             res = {'status': 'skipped', 'size_before': 0, 'size_after': 0, 'message': (
-                'No logfile is set in the Odoo config (Odoo logs to stdout/syslog); nothing to clean.')}
-        elif uses_rotating_handler(path):
+                'No logfile is set in the Odoo config (Odoo logs to stdout/syslog); nothing to clean. '
+                'The scheduled action is switched off while there is no logfile.')}
+        elif path == configured_logfile() and uses_rotating_handler(path):
             res = {'status': 'skipped', 'size_before': 0, 'size_after': 0, 'message': (
                 'This Odoo uses its built-in logrotate handler; replacing the file would break it. '
                 'Skipped.')}
