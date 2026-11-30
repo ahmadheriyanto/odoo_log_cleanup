@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Odoo Log Cleanup',
-    'version': '12.0.1.0.0',
+    'version': '12.0.1.0.1',
     'summary': 'Keep the Odoo log file small: a nightly scheduled action deletes entries older than 7 days (or 14, or your choice)',
     'category': 'Tools',
     'description': """
@@ -17,10 +17,13 @@ Highlights
 ----------
 * Default 7 days. Change it to 14 or any number >= 1 in Settings > Log Cleanup.
 * Runs only when the Odoo configuration has a ``logfile``. Without one the
-  action does nothing and reports "Skipped".
+  scheduled action is switched off (the system does not keep a log file), and
+  it is switched on again automatically when a ``logfile`` appears.
 * Monitor it from inside Odoo: scheduled action on/off, next run, last result
   and a history of every run (size before / after, seconds, message).
 * A "Run now" button for an immediate cleanup.
+* Optional "Log file to clean" per database, for servers where several Odoo
+  instances share one database server.
 * No restart needed: Odoo keeps writing to the cleaned file.
 * Same module for Odoo 12, 15, 16, 17, 19 and 20. Community and Enterprise.
 * Free. Uninstalling removes the scheduled action and all of its data.
