@@ -14,6 +14,7 @@
                 <sheet>
                     <group string="Settings">
                         <field name="days"/>
+                        <field name="logfile_override" placeholder="empty = log of the Odoo process, e.g. /var/log/odoo/odoo.log"/>
                         <field name="cron_active"/>
                         <field name="cron_nextcall"/>
                     </group>

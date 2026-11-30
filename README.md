@@ -15,7 +15,7 @@ deletes the log entries older than N days (default 7).
    the schedule, the log file and its size.
 2. Every night at 01:00 (the timezone of the Administrator user) the scheduled action
    deletes the entries dated before `today - days` from the file set as `logfile` in the
-   Odoo configuration. If there is no `logfile` it does nothing and reports "Skipped".
+   Odoo configuration. If there is no `logfile` the scheduled action is switched off (it switches on again by itself when a `logfile` appears).
 3. Every run is recorded under Settings > Log Cleanup > Run history.
 
 Full description, screenshots and FAQ: `odoo_log_cleanup/static/description/index.html`
